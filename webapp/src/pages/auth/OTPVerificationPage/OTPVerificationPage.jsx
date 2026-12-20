@@ -5,13 +5,20 @@ import { toast } from "react-toastify";
 import Header from "../../../components/Header/Header";
 import Footer from "../../../components/Footer/Footer";
 import { enums, CONFIGURATION } from "../../../constants/enum";
+import { isMobile, toCanonicalMobile } from "../../../util/mobile";
 import "./OTPVerificationPage.css";
 
 function OTPVerificationPage() {
   // Server expects 6 digits (per auth.validation.js)
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Saved at registration or login. If the browser lost it, the user types it.
+  const [storedMobile] = useState(() =>
+    localStorage.getItem(CONFIGURATION.MOBILE_NUMBER_KEY),
+  );
+  const [mobileInput, setMobileInput] = useState("");
   const navigate = useNavigate();
+  const mobile = storedMobile || mobileInput.trim();
 
   const inputRefs = [
     useRef(null),
@@ -84,9 +91,15 @@ function OTPVerificationPage() {
       return;
     }
 
+    if (!isMobile(mobile)) {
+      toast.warning("Please enter the mobile number the code was sent to.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const response = await axios.post("/auth/verification", {
+        mobile: toCanonicalMobile(mobile),
         otp: otpCode,
       });
 
@@ -105,16 +118,14 @@ function OTPVerificationPage() {
   };
 
   const handleResend = async () => {
-    const mobile = localStorage.getItem(CONFIGURATION.MOBILE_NUMBER_KEY);
-    if (!mobile) {
-      toast.error("Mobile number not found. Please register again.");
-      navigate("/register");
+    if (!isMobile(mobile)) {
+      toast.warning("Please enter your mobile number first.");
       return;
     }
 
     try {
       const response = await axios.post("/auth/verification/resend", {
-        mobile: mobile,
+        mobile: toCanonicalMobile(mobile),
       });
 
       toast.success(response?.data?.payload?.message || "OTP resent!");
@@ -145,6 +156,20 @@ function OTPVerificationPage() {
             </p>
 
             <form className="otp-form" onSubmit={handleVerify}>
+              {!storedMobile && (
+                <div className="otp-mobile-field">
+                  <label htmlFor="mobile">Mobile Number</label>
+                  <input
+                    type="tel"
+                    id="mobile"
+                    name="mobile"
+                    placeholder="e.g. 0771234567"
+                    autoComplete="tel"
+                    value={mobileInput}
+                    onChange={(e) => setMobileInput(e.target.value)}
+                  />
+                </div>
+              )}
               <div className="otp-inputs-container">
                 {otp.map((digit, index) => (
                   <input

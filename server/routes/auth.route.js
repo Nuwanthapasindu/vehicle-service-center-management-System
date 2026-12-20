@@ -19,6 +19,7 @@ const {
   resetPassword,
 } = require("../controller/auth.controller");
 const { authTokenMiddleware } = require("../middleware/auth");
+const { authRateLimiter } = require("../middleware/rateLimit");
 const responseBuild = require("../util/responseBuilder");
 
 /**
@@ -57,7 +58,7 @@ const responseBuild = require("../util/responseBuilder");
  *       400:
  *         description: Bad request
  */
-router.post("/register", (req, res, next) => {
+router.post("/register", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
 
@@ -82,11 +83,12 @@ router.post("/register", (req, res, next) => {
  *           schema:
  *             type: object
  *             required:
- *               - userName
+ *               - identifier
  *               - password
  *             properties:
- *               userName:
+ *               identifier:
  *                 type: string
+ *                 description: Username or mobile number (userName is accepted as an alias)
  *               password:
  *                 type: string
  *                 format: password
@@ -103,11 +105,13 @@ router.post("/register", (req, res, next) => {
  *                 refreshToken:
  *                   type: string
  *       400:
- *         description: Invalid username or password
+ *         description: Invalid username/mobile number or password
  *       401:
  *         description: Account not verified
+ *       429:
+ *         description: Too many failed attempts for this account (see Retry-After)
  */
-router.post("/login", (req, res, next) => {
+router.post("/login", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
 
@@ -132,8 +136,11 @@ router.post("/login", (req, res, next) => {
  *           schema:
  *             type: object
  *             required:
+ *               - mobile
  *               - otp
  *             properties:
+ *               mobile:
+ *                 type: string
  *               otp:
  *                 type: string
  *     responses:
@@ -142,7 +149,7 @@ router.post("/login", (req, res, next) => {
  *       400:
  *         description: Invalid OTP
  */
-router.post("/verification", (req, res, next) => {
+router.post("/verification", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
   accountVerification(payload)
@@ -172,11 +179,11 @@ router.post("/verification", (req, res, next) => {
  *                 type: string
  *     responses:
  *       200:
- *         description: OTP resent
- *       400:
- *         description: User not found or account already verified
+ *         description: Same response whether or not the number is registered
+ *       429:
+ *         description: Too many code requests for this number
  */
-router.post("/verification/resend", (req, res, next) => {
+router.post("/verification/resend", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
   responseBuilder.setStatus(200);
@@ -239,7 +246,7 @@ router.get("/me", authTokenMiddleware, (req, res, next) => {
  *       400:
  *         description: Invalid refresh token
  */
-router.post("/token-refresh", (req, res, next) => {
+router.post("/token-refresh", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
   const refreshTokenData = payload.refreshToken || null;
@@ -268,11 +275,11 @@ router.post("/token-refresh", (req, res, next) => {
  *                 type: string
  *     responses:
  *       200:
- *         description: Password reset link sent
- *       400:
- *         description: User not found
+ *         description: Same response whether or not the number is registered
+ *       429:
+ *         description: Too many code requests for this number
  */
-router.post("/forgotPassword", (req, res, next) => {
+router.post("/forgotPassword", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
   responseBuilder.setStatus(200);
@@ -298,9 +305,12 @@ router.post("/forgotPassword", (req, res, next) => {
  *           schema:
  *             type: object
  *             required:
+ *               - mobile
  *               - otp
  *               - password
  *             properties:
+ *               mobile:
+ *                 type: string
  *               otp:
  *                 type: string
  *               password:
@@ -310,9 +320,9 @@ router.post("/forgotPassword", (req, res, next) => {
  *       200:
  *         description: Password reset successfully
  *       400:
- *         description: Invalid token
+ *         description: Invalid, expired or already used OTP
  */
-router.put("/reset-password", (req, res, next) => {
+router.put("/reset-password", authRateLimiter, (req, res, next) => {
   const responseBuilder = new responseBuild(res);
   const payload = req.body;
   responseBuilder.setStatus(200);

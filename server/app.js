@@ -38,6 +38,13 @@ const healthRouter = require("./routes/health.route");
 const app = express();
 connectDB();
 
+// Set TRUST_PROXY when running behind a reverse proxy so client IPs (used for
+// rate limiting) are read correctly: a hop count such as "1", or "loopback" / CIDR ranges.
+if (process.env.TRUST_PROXY) {
+  const value = process.env.TRUST_PROXY;
+  app.set("trust proxy", /^\d+$/.test(value) ? Number(value) : value);
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(

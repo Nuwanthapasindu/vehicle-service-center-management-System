@@ -74,6 +74,37 @@
     gap: 2.5rem;
 }
 
+.otp-mobile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: left;
+}
+
+.otp-mobile-field label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--secondary, #64748B);
+}
+
+.otp-mobile-field input {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 8px;
+    font-size: 1rem;
+    color: var(--dark, #1A1D23);
+    outline: none;
+    background-color: var(--light, #FFFFFF);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.otp-mobile-field input:focus {
+    border-color: var(--primary-color, #8EDB00);
+    box-shadow: 0 0 0 3px rgba(142, 219, 0, 0.15);
+}
+
 .otp-inputs-container {
     display: flex;
     justify-content: center;

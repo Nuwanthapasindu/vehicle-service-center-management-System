@@ -4,6 +4,7 @@ const User = require("../model/User");
 const Auth = require("../model/Auth");
 const Team = require("../model/Team");
 const { hashPassword } = require("../util/password");
+const { toCanonicalMobile, mobileVariants } = require("../util/mobile");
 const {
   validatedCreateEmployee,
   validatedUpdateEmployee,
@@ -17,7 +18,10 @@ exports.createEmployee = async (payload) => {
   if (error) throw new AppError(error.details[0].message, 400);
   try {
     // CHECK MOBILE NUMBER ALLREADY EXIST
-    const existingUser = await User.findOne({ mobile: value.mobile });
+    const mobile = toCanonicalMobile(value.mobile);
+    const existingUser = await User.findOne({
+      mobile: { $in: mobileVariants(mobile) },
+    });
     if (existingUser) throw new AppError("Mobile number already exist", 400);
 
     //  CHECK NIC ALLREADY EXIST
@@ -31,7 +35,7 @@ exports.createEmployee = async (payload) => {
     //  CREATE USER
     const newUser = await User.create({
       name: value.name,
-      mobile: value.mobile,
+      mobile,
       address: value.address,
       role: value.role,
       isActive: true,
@@ -90,7 +94,7 @@ exports.updateEmployee = async (id, payload) => {
   try {
     const {
       name,
-      mobile,
+      mobile: rawMobile,
       address,
       userName,
       password,
@@ -103,12 +107,15 @@ exports.updateEmployee = async (id, payload) => {
     const employee = await Employee.findById(id);
     if (!employee) throw new AppError("Employee not found", 404);
 
-    // CHECK MOBILE NUMBER ALREADY EXIST
-    const existingUser = await User.exists({
-      mobile: mobile,
-      _id: { $ne: employee.user },
-    });
-    if (existingUser) throw new AppError("Mobile number already exist", 400);
+    // CHECK MOBILE NUMBER ALREADY EXIST (in any stored format)
+    const mobile = rawMobile ? toCanonicalMobile(rawMobile) : undefined;
+    if (mobile) {
+      const existingUser = await User.exists({
+        mobile: { $in: mobileVariants(mobile) },
+        _id: { $ne: employee.user },
+      });
+      if (existingUser) throw new AppError("Mobile number already exist", 400);
+    }
 
     // CHECK NIC ALREADY EXIST
     const existingNic = await Employee.exists({
@@ -142,6 +149,7 @@ exports.updateEmployee = async (id, payload) => {
       if (password) {
         const hashedPassword = await hashPassword(password);
         updateData.password = hashedPassword;
+        updateData.passwordChangedAt = new Date();
       }
 
       await Auth.findByIdAndUpdate(auth._id, updateData);

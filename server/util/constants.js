@@ -59,6 +59,10 @@ module.exports = Object.freeze({
     YEARLY: "yearly",
     CUSTOM: "custom",
   },
+  OTP_PURPOSES: {
+    VERIFY: "VERIFY",
+    RESET: "RESET",
+  },
   NOTIFICATION_TYPES: {
     BOOKING: "booking",
     GENERAL: "general",

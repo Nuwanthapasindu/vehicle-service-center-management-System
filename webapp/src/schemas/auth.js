@@ -1,9 +1,11 @@
 import * as Yup from "yup";
+import { isMobile } from "../util/mobile";
 
 const loginValidationSchema = Yup.object().shape({
-  userName: Yup.string()
-    .required("Username is required")
-    .min(4, "Username must be at least 4 characters long"),
+  identifier: Yup.string()
+    .trim()
+    .required("Username or mobile number is required")
+    .max(64, "Username or mobile number is too long"),
   password: Yup.string()
     .required("Password is required")
     .min(8, "Password must be at least 8 characters long"),
@@ -28,6 +30,11 @@ const registerValidationSchema = Yup.object().shape({
     .matches(
       /^[a-zA-Z0-9]+$/,
       "Username must only contain letters and numbers",
+    )
+    .test(
+      "not-a-mobile-number",
+      "Username must not look like a mobile number",
+      (value) => !isMobile(value),
     ),
 
   password: Yup.string()
@@ -40,13 +47,8 @@ const registerValidationSchema = Yup.object().shape({
     ),
 });
 
-const resetPasswordValidationSchema = Yup.object().shape({
-  otp: Yup.string()
-    .trim()
-    .required("OTP is required")
-    .length(6, "OTP must be exactly 6 digits")
-    .matches(/^\d+$/, "OTP must contain only numbers"),
-
+// The code is checked on its own step, so this step only needs the password.
+const newPasswordValidationSchema = Yup.object().shape({
   password: Yup.string()
     .required("New password is required")
     .min(8, "Password must be at least 8 characters")
@@ -74,7 +76,7 @@ const forgotPasswordValidationSchema = Yup.object().shape({
 export {
   loginValidationSchema,
   registerValidationSchema,
-  resetPasswordValidationSchema,
+  newPasswordValidationSchema,
   forgotPasswordValidationSchema,
 };
 

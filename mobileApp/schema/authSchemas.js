@@ -1,7 +1,7 @@
 import * as Yup from "yup";
 
 export const loginValidationSchema = Yup.object().shape({
-  userName: Yup.string().required("User name is required"),
+  userName: Yup.string().required("Username or mobile number is required"),
   password: Yup.string()
     .strict(true)
     .trim("Password must not contain leading or trailing spaces")
