@@ -51,13 +51,14 @@ export default function OtpVerification() {
 
     router.push({
       pathname: "/(auth)/PasswordReset",
-      params: { otp },
+      params: { otp, mobileNumber },
     });
   };
 
   const handleResend = async () => {
     try {
-      const endpoint = "/auth/verification/resend";
+      // Reset codes are issued by forgotPassword; verification codes no longer work for resets
+      const endpoint = "/auth/forgotPassword";
       const payload = { mobile: mobileNumber };
       const response = await axios.post(endpoint, payload);
 

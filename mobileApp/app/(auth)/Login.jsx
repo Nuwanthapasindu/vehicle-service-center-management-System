@@ -113,7 +113,7 @@ export default function Login() {
                   )}
                   {/* Username Input */}
                   <CustomInput
-                    label="Username"
+                    label="Username or Mobile Number"
                     icon={
                       <Ionicons
                         name="person-outline"
@@ -121,7 +121,7 @@ export default function Login() {
                         color={colors.SECONDARY}
                       />
                     }
-                    placeholder="Enter your username"
+                    placeholder="Enter your username or mobile number"
                     value={values.userName}
                     onChangeText={handleChange("userName")}
                     onBlur={handleBlur("userName")}

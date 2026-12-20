@@ -1,10 +1,9 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/auth/LoginPage/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage/RegisterPage";
 import OTPVerificationPage from "./pages/auth/OTPVerificationPage/OTPVerificationPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/auth/ResetPasswordPage/ResetPasswordPage";
 import CustomerDashboard from "./pages/Customer/Dashboard/Dashboard";
 import MyGarage from "./pages/Customer/MyGarage/MyGarage";
 import AddVehicle from "./pages/Customer/MyGarage/AddVehicle";
@@ -66,13 +65,10 @@ function Router() {
           </PublicAuthGuard>
         }
       />
+      {/* Old link: the reset step is now part of the forgot password wizard */}
       <Route
         path="/reset-password"
-        element={
-          <PublicAuthGuard>
-            <ResetPasswordPage />
-          </PublicAuthGuard>
-        }
+        element={<Navigate to="/forgot-password" replace />}
       />
 
       {/* Customer Routes */}
