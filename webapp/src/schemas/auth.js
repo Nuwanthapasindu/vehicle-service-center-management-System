@@ -47,13 +47,8 @@ const registerValidationSchema = Yup.object().shape({
     ),
 });
 
-const resetPasswordValidationSchema = Yup.object().shape({
-  otp: Yup.string()
-    .trim()
-    .required("OTP is required")
-    .length(6, "OTP must be exactly 6 digits")
-    .matches(/^\d+$/, "OTP must contain only numbers"),
-
+// The code is checked on its own step, so this step only needs the password.
+const newPasswordValidationSchema = Yup.object().shape({
   password: Yup.string()
     .required("New password is required")
     .min(8, "Password must be at least 8 characters")
@@ -81,7 +76,7 @@ const forgotPasswordValidationSchema = Yup.object().shape({
 export {
   loginValidationSchema,
   registerValidationSchema,
-  resetPasswordValidationSchema,
+  newPasswordValidationSchema,
   forgotPasswordValidationSchema,
 };
 
