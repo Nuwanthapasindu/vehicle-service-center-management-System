@@ -1,11 +1,12 @@
 import * as Yup from "yup";
+import { MOBILE_REGEX } from "../util/mobile";
 
 const passwordRules = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
 const profileValidationSchema = Yup.object().shape({
     fullName: Yup.string().required("Full name is required"),
     phoneNumber: Yup.string()
-        .matches(/^[0-9]{10}$/, "Phone number must be exactly 10 digits")
+        .matches(MOBILE_REGEX, "Please provide a valid Sri Lankan mobile number (e.g. 0771234567)")
         .required("Phone number is required"),
     address: Yup.string().required("Address is required"),
     newPassword: Yup.string()

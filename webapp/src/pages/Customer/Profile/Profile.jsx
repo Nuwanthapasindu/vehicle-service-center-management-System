@@ -11,6 +11,7 @@ import axios from 'axios';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { profileValidationSchema } from '../../../schemas/user';
+import { toCanonicalMobile } from '../../../util/mobile';
 
 const Profile = () => {
     const { profile } = useAuthentication();
@@ -31,6 +32,15 @@ const Profile = () => {
         },
         validationSchema: profileValidationSchema,
         onSubmit: async (values) => {
+            // The mobile number is also a login ID, so changing it needs the current password
+            const currentMobile = toCanonicalMobile(profile?.mobile) ?? profile?.mobile;
+            const mobileChanged = toCanonicalMobile(values.phoneNumber) !== currentMobile;
+            if (mobileChanged && !values.currentPassword) {
+                formik.setFieldTouched('currentPassword', true, false);
+                formik.setFieldError('currentPassword', 'Current password is required to change your mobile number');
+                return;
+            }
+
             // Build payload with mandatory fields
             const payload = {
                 fullName: values.fullName,
@@ -40,6 +50,8 @@ const Profile = () => {
             // Include newPassword only if user entered it (and validation ensures it matches confirmPassword)
             if (values.newPassword && values.newPassword.length > 0) {
                 payload.newPassword = values.newPassword;
+            }
+            if (values.currentPassword && (payload.newPassword || mobileChanged)) {
                 payload.currentPassword = values.currentPassword;
             }
             try {
@@ -204,7 +216,7 @@ const Profile = () => {
                                         {formik.touched.currentPassword && formik.errors.currentPassword && (
                                             <span className="field-error" style={{ color: 'red', fontSize: '12px', marginTop: '4px' }}>{formik.errors.currentPassword}</span>
                                         )}
-                                        <p className="password-hint">Verification is required before changing password.</p>
+                                        <p className="password-hint">Verification is required before changing your password or mobile number.</p>
                                     </div>
                                     <div className="form-group">
                                         <label htmlFor="newPassword">New Password</label>

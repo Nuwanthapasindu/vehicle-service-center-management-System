@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Formik, Form } from "formik";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -9,20 +9,25 @@ import Footer from "../../../components/Footer/Footer";
 import { fetchUser } from "../../../store/slices/authSlice";
 import { loginValidationSchema } from "../../../schemas/auth";
 import { CONFIGURATION } from "../../../constants/enum";
+import { toCanonicalMobile } from "../../../util/mobile";
 import "./LoginPage.css";
 
 function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const initialValues = {
-    userName: "",
+    identifier: "",
     password: "",
   };
 
   const onSubmit = async (values, { setSubmitting }) => {
     try {
-      const response = await axios.post("/auth/login", values);
+      const response = await axios.post("/auth/login", {
+        identifier: values.identifier.trim(),
+        password: values.password,
+      });
       const { accessToken, refreshToken } = response.data.payload;
       localStorage.setItem(CONFIGURATION.REFRESH_TOKEN_KEY, refreshToken);
       dispatch(fetchUser(accessToken));
@@ -30,8 +35,14 @@ function LoginPage() {
       const message =
         error?.response?.data?.payload?.message ||
         error?.response?.data?.message ||
-        "Invalid username or password";
+        "Invalid username/mobile number or password";
       toast.error(message);
+      // Right password, but the mobile number was never verified
+      if (error?.response?.status === 401 && message === "Account not verified") {
+        const mobile = toCanonicalMobile(values.identifier);
+        if (mobile) localStorage.setItem(CONFIGURATION.MOBILE_NUMBER_KEY, mobile);
+        navigate("/verify-otp");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -63,25 +74,28 @@ function LoginPage() {
               }) => (
                 <Form className="login-form">
                   <div className="form-group">
-                    <label htmlFor="userName">User Name</label>
+                    <label htmlFor="identifier">Username or Mobile Number</label>
                     <div
                       className={`input-wrapper ${
-                        touched.userName && errors.userName ? "input-error" : ""
+                        touched.identifier && errors.identifier ? "input-error" : ""
                       }`}
                     >
                       <i className="fa-regular fa-user input-icon"></i>
                       <input
                         type="text"
-                        id="userName"
-                        name="userName"
-                        placeholder="Username"
-                        value={values.userName}
+                        id="identifier"
+                        name="identifier"
+                        placeholder="Username or mobile number"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck="false"
+                        value={values.identifier}
                         onChange={handleChange}
                         onBlur={handleBlur}
                       />
                     </div>
-                    {touched.userName && errors.userName && (
-                      <span className="field-error">{errors.userName}</span>
+                    {touched.identifier && errors.identifier && (
+                      <span className="field-error">{errors.identifier}</span>
                     )}
                   </div>
 
@@ -98,6 +112,7 @@ function LoginPage() {
                         id="password"
                         name="password"
                         placeholder="••••••••"
+                        autoComplete="current-password"
                         value={values.password}
                         onChange={handleChange}
                         onBlur={handleBlur}

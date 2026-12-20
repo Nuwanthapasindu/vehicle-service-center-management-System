@@ -1,6 +1,7 @@
 const joi = require("joi");
 const validator = require("./core");
 const { USER_ROLES, GENDERS } = require("../util/constants");
+const { MOBILE_REGEX } = require("../util/mobile");
 
 const createEmployeeValidationSchema = joi.object({
   // User Model Fields
@@ -33,7 +34,8 @@ const createEmployeeValidationSchema = joi.object({
   }), //  MECHANIC
 
   // Auth Model Fields
-  userName: joi.string().required().trim().alphanum().min(3).max(20).messages({
+  userName: joi.string().required().trim().alphanum().min(3).max(20).pattern(MOBILE_REGEX, { invert: true }).messages({
+    "string.pattern.invert.base": "Username must not look like a mobile number",
     "string.alphanum": "Username must only contain letters and numbers",
     "any.required": "Username is required",
     "string.empty": "Username cannot be empty",
@@ -105,7 +107,8 @@ const updateEmployeeValidationSchema = joi.object({
   }).optional(),
 
   // Auth Model Fields
-  userName: joi.string().trim().alphanum().min(3).max(20).messages({
+  userName: joi.string().trim().alphanum().min(3).max(20).pattern(MOBILE_REGEX, { invert: true }).messages({
+    "string.pattern.invert.base": "Username must not look like a mobile number",
     "string.alphanum": "Username must only contain letters and numbers",
     "string.empty": "Username cannot be empty",
     "string.min": "Username must be at least 3 characters long",

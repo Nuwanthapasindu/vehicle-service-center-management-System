@@ -60,6 +60,8 @@ Request flow: `routes/*.route.js` → `controller/*.controller.js` → `model/*.
 - Protect routes with `authTokenMiddleware` then `accessControl([USER_ROLES.X])`.
 - **`req.user` has no `_id`**: the middleware strips it. Controllers look the user up again by `req.user.mobile` (or by `nic` for mechanics).
 - Both clients try a token refresh on any 401, so `/auth/token-refresh` itself must not return 401 or it will loop.
+- **Login takes a username or a mobile number** (`identifier`; `userName` is still accepted for old mobile builds). Older accounts store the number in whatever format was typed (`07…`, `+94…`, `94…`, `7…`), so never look up a user-supplied number with an exact match: use `mobileVariants()` from `util/mobile.js`, and save new numbers with `toCanonicalMobile()`.
+- Failed logins are counted per account in `AuthThrottle` (`util/authThrottle.js`), and one-time codes are stored hashed with an expiry and an attempt limit (`Auth.otp*`). Auth responses are not written to the request log.
 
 **Soft deletes:** most domain models (not `Auth`, `File`, `Gallery`, `InventoryLog`, `Notification` or `SmsCampaign`) use `isDeleted` and `deletedAt`. Filter with `isDeleted: false`, and set the flags instead of removing documents.
 

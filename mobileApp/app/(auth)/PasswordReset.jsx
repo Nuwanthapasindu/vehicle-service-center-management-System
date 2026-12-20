@@ -22,11 +22,12 @@ import Toast from "react-native-toast-message";
 
 export default function PasswordReset() {
   const router = useRouter();
-  const { otp } = useLocalSearchParams();
+  const { otp, mobileNumber } = useLocalSearchParams();
 
   const handleResetPassword = async (values, { setSubmitting }) => {
     try {
       const response = await axios.put("/auth/reset-password", {
+        mobile: mobileNumber,
         otp,
         password: values.newPassword,
       });

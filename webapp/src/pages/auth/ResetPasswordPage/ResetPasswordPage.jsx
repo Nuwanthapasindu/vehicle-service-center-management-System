@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Form, Formik } from "formik";
 import axios from "axios";
@@ -7,6 +7,7 @@ import Header from "../../../components/Header/Header";
 import Footer from "../../../components/Footer/Footer";
 import { enums, CONFIGURATION } from "../../../constants/enum";
 import { resetPasswordValidationSchema } from "../../../schemas/auth";
+import { toCanonicalMobile } from "../../../util/mobile";
 import PasswordStrengthIndicator from "../../../components/PasswordStrengthIndicator/PasswordStrengthIndicator";
 import "./ResetPasswordPage.css";
 
@@ -14,6 +15,15 @@ function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const navigate = useNavigate();
+
+  // The reset code is tied to the number it was sent to, so this page only
+  // makes sense after "forgot password" saved that number.
+  const mobile = toCanonicalMobile(
+    localStorage.getItem(CONFIGURATION.MOBILE_NUMBER_KEY),
+  );
+  useEffect(() => {
+    if (!mobile) navigate("/forgot-password", { replace: true });
+  }, [mobile, navigate]);
 
   const initialValues = {
     otp: "",
@@ -24,6 +34,7 @@ function ResetPasswordPage() {
   const handleReset = async (values, { setSubmitting }) => {
     try {
       const response = await axios.put("/auth/reset-password", {
+        mobile,
         otp: values.otp.trim(),
         password: values.password,
       });
@@ -45,7 +56,6 @@ function ResetPasswordPage() {
   };
 
   const handleResendOtp = async () => {
-    const mobile = localStorage.getItem(CONFIGURATION.MOBILE_NUMBER_KEY);
     if (!mobile) {
       toast.error(
         "Mobile number not found. Please try again from forgot password.",

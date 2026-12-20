@@ -32,7 +32,9 @@ module.exports = async function (req, res, next) {
     }-${today.getDate()} ${today.getHours()}:${today.getMinutes()}:${today.getSeconds()}`;
     
     const browser = req.headers["user-agent"];
-     logText = `${logDate}  USER: ${user} PATH: ${req.path} (${req.method}) DEVICE: ${browser} RESPONSE: ${data} \n`;
+    // Auth responses carry access and refresh tokens, so their bodies are not logged.
+    const isAuthRoute = req.originalUrl.startsWith("/api/v1/auth");
+    const logText = `${logDate}  USER: ${user} PATH: ${req.path} (${req.method}) DEVICE: ${browser} RESPONSE: ${isAuthRoute ? "[redacted]" : data} \n`;
     fs.appendFileSync(logFilePath, logText);
   }
  
