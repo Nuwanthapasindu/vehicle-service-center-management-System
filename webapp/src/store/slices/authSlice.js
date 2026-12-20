@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
+import { toast } from "react-toastify";
 import { CONFIGURATION, enums } from "../../constants/enum";
 // INITIAL STATE
 const initialState = {
@@ -37,6 +38,11 @@ export const fetchUser = (personalAccessToken) => async (dispatch) => {
       if (authenticatedUser && authenticatedUser.role === enums.USER_ROLES.CUSTOMER) {
         dispatch(setUser(authenticatedUser));
       }else{
+        // The credentials were right, but this site is for customers only.
+        // Say so, otherwise the login looks like it did nothing.
+        if (authenticatedUser) {
+          toast.error("This website is for customers. Staff members, please use the mobile app.");
+        }
         localStorage.removeItem(CONFIGURATION.REFRESH_TOKEN_KEY);
         sessionStorage.removeItem(CONFIGURATION.ACCESS_TOKEN_KEY);
         dispatch(setToken(null));

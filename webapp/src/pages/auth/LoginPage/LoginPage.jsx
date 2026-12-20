@@ -9,7 +9,7 @@ import Footer from "../../../components/Footer/Footer";
 import { fetchUser } from "../../../store/slices/authSlice";
 import { loginValidationSchema } from "../../../schemas/auth";
 import { CONFIGURATION } from "../../../constants/enum";
-import { toCanonicalMobile } from "../../../util/mobile";
+import { isMobile, toCanonicalMobile } from "../../../util/mobile";
 import "./LoginPage.css";
 
 function LoginPage() {
@@ -23,9 +23,15 @@ function LoginPage() {
   };
 
   const onSubmit = async (values, { setSubmitting }) => {
+    // "077 123 4567" or "077-123-4567" is still a mobile number. Usernames
+    // are letters and digits only, so separators can never belong to one.
+    const typed = values.identifier.trim();
+    const compact = typed.replace(/[\s\-().]/g, "");
+    const identifier = isMobile(compact) ? compact : typed;
+
     try {
       const response = await axios.post("/auth/login", {
-        identifier: values.identifier.trim(),
+        identifier,
         password: values.password,
       });
       const { accessToken, refreshToken } = response.data.payload;
@@ -39,7 +45,7 @@ function LoginPage() {
       toast.error(message);
       // Right password, but the mobile number was never verified
       if (error?.response?.status === 401 && message === "Account not verified") {
-        const mobile = toCanonicalMobile(values.identifier);
+        const mobile = toCanonicalMobile(identifier);
         if (mobile) localStorage.setItem(CONFIGURATION.MOBILE_NUMBER_KEY, mobile);
         navigate("/verify-otp");
       }
